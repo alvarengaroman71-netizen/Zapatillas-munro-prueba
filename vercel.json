@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "zm-liberar-reservas": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/jobs/liberar-reservas",
+      "requestMethod": "GET"
+    },
+    "zm-conciliacion-frecuente": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/jobs/conciliacion?tipo=frecuente",
+      "requestMethod": "GET"
+    },
+    "zm-conciliacion-completa": {
+      "schedule": "0 4 * * *",
+      "timezone": "America/Argentina/Buenos_Aires",
+      "path": "/api/jobs/conciliacion?tipo=completa",
+      "requestMethod": "GET"
+    }
+  }
+}

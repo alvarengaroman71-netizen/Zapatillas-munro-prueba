@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Zapatillas Munro
 
-## Getting Started
+Tienda online de zapatillas urbanas con panel administrativo, pagos con Mercado Pago (Checkout Pro) y pedidos por WhatsApp.
+Construida desde cero según `docs/zapatillas-munro-documento-unificado-v1.5.md`.
 
-First, run the development server:
+- **¿Sos principiante?** Empezá por [`docs/GUIA-PRINCIPIANTES.md`](docs/GUIA-PRINCIPIANTES.md).
+- Despliegue técnico: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) · Operación: [`docs/operacion.md`](docs/operacion.md)
+- Manual del administrador: [`docs/manual-admin.md`](docs/manual-admin.md)
+- Estado y cómo retomar: [`docs/ESTADO.md`](docs/ESTADO.md) · Pendientes: [`docs/PENDIENTES.md`](docs/PENDIENTES.md)
+- Resultados de pruebas: [`docs/RESULTADOS-PRUEBAS.md`](docs/RESULTADOS-PRUEBAS.md)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+Next.js 16 (App Router) + TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage) · Mercado Pago SDK oficial · WhatsApp (`wa.me`) · Zod · Zustand · Vitest · Vercel.
+
+## Estructura
+```
+app/(tienda)/        inicio, catálogo, producto/[slug], carrito, checkout, pedido/[codigo], legal/[tipo]
+app/admin/           login y panel: productos, pedidos, reservas, pagos para revisar, usuarios, auditoría, configuración
+app/api/             checkout, pedido-whatsapp, pedido/[codigo]/(pagar|cancelar), webhooks/mercadopago,
+                     jobs/(liberar-reservas|conciliacion), carrito/validar, admin/documentos/[id]
+lib/                 supabase, mercadopago (pasarela, firma, procesar, conciliacion), dinero, whatsapp, validaciones…
+supabase/migrations/ 10 migraciones versionadas (tablas, RLS, triggers, funciones SECURITY DEFINER, storage, jobs)
+supabase/verificar-protecciones.sql   prueba de existencia de protecciones (Parte 1, 7.5)
+tests/db/            pruebas sobre PostgreSQL 16 real (origen, funciones privilegiadas, stock, pagos, permisos)
+tests/unit/          pruebas unitarias (dinero, firma, procesamiento, conciliación, webhook, privacidad del código…)
+proxy.ts             renueva la sesión de Supabase y protege /admin
+vercel.json          tareas programadas (Vercel Schedules)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Desarrollo local
+```bash
+npm install
+cp .env.example .env.local     # completar con un proyecto Supabase de desarrollo
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Pruebas
+```bash
+npm run test:unit               # sin dependencias externas
+npm run typecheck && npm run lint && npm run build
+# Base de datos (requiere PostgreSQL 16 local en PGHOST/PGPORT, con superusuario "postgres"):
+PGHOST=/tmp PGPORT=54329 npm run test:db
+```
+`test:db` crea una base `zm_vitest`, carga `tests/db/shim-supabase.sql` (simula roles, `auth` y `storage` de Supabase con un
+"postgres" sin superusuario) y aplica todas las migraciones como lo haría Supabase.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Principios que no se negocian
+- Ningún producto se publica sin situación de origen verificada: lo impone la base (CHECK, triggers, permisos por columna, RLS).
+- Costos y márgenes solo los ve el `owner`. Nunca llegan a la tienda.
+- El estado de un pago se toma siempre de la API de Mercado Pago, nunca del aviso ni del navegador. Reembolsos: siempre manuales.
+- Ninguna credencial lleva `NEXT_PUBLIC_`. No hay credenciales inventadas ni pagos simulados en el código.

@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Identidad Zapatillas Munro: negro, blanco y grises; urbano y mobile-first. Contraste AA. */
+@theme {
+  --color-tinta: #0a0a0a;
+  --color-papel: #ffffff;
+  --color-humo: #f4f4f5;
+  --color-gris: #52525b;
+  --color-linea: #d4d4d8;
+  --color-alerta: #b91c1c;
+  --color-ok: #166534;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--color-papel); color: var(--color-tinta); font-family: var(--font-sans); }
+:focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 2px; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .boton { @apply inline-flex items-center justify-center gap-2 rounded-none border-2 border-tinta bg-tinta px-5 py-3 text-sm font-bold uppercase tracking-wide text-papel transition hover:bg-papel hover:text-tinta disabled:cursor-not-allowed disabled:opacity-50; }
+  .boton-claro { @apply inline-flex items-center justify-center gap-2 rounded-none border-2 border-tinta bg-papel px-5 py-3 text-sm font-bold uppercase tracking-wide text-tinta transition hover:bg-tinta hover:text-papel disabled:cursor-not-allowed disabled:opacity-50; }
+  .boton-chico { @apply inline-flex items-center justify-center rounded-none border border-tinta px-3 py-1.5 text-xs font-semibold uppercase tracking-wide hover:bg-tinta hover:text-papel disabled:opacity-50; }
+  .campo { @apply w-full rounded-none border border-linea bg-papel px-3 py-2.5 text-base text-tinta placeholder:text-gris focus:border-tinta; }
+  .etiqueta { @apply mb-1 block text-sm font-semibold; }
+  .tarjeta { @apply border border-linea bg-papel p-4; }
+  .titulo { @apply text-2xl font-black uppercase tracking-tight sm:text-3xl; }
+  .subtitulo { @apply text-lg font-bold uppercase tracking-tight; }
+  .aviso { @apply border-l-4 border-tinta bg-humo px-4 py-3 text-sm; }
+  .aviso-error { @apply border-l-4 border-alerta bg-red-50 px-4 py-3 text-sm text-alerta; }
+  .aviso-ok { @apply border-l-4 border-ok bg-green-50 px-4 py-3 text-sm text-ok; }
 }
