@@ -1,30 +1,35 @@
 @import "tailwindcss";
 
-/* Identidad Zapatillas Munro: negro, blanco y grises; urbano y mobile-first. Contraste AA. */
+/* Identidad Zapatillas Munro: cartel de local. Asfalto, vereda y amarillo de cartel; letra angosta de marquesina.
+   El amarillo se usa poco (cartel de portada, liquidación, contador del carrito). Contraste AA. */
 @theme {
-  --color-tinta: #0a0a0a;
+  --color-tinta: #1b1e24;   /* asfalto */
   --color-papel: #ffffff;
-  --color-humo: #f4f4f5;
-  --color-gris: #52525b;
-  --color-linea: #d4d4d8;
-  --color-alerta: #b91c1c;
-  --color-ok: #166534;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-humo: #ecece7;    /* vereda */
+  --color-gris: #565a62;
+  --color-linea: #c9cac4;
+  --color-cartel: #ffd23f;  /* amarillo de cartel */
+  --color-alerta: #b42318;
+  --color-ok: #17643a;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-cartel: var(--font-hombros), "Arial Narrow", ui-sans-serif, sans-serif;
 }
 
 html { -webkit-text-size-adjust: 100%; }
-body { background: var(--color-papel); color: var(--color-tinta); font-family: var(--font-sans); }
+body { background: var(--color-humo); color: var(--color-tinta); font-family: var(--font-sans); }
 :focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 2px; }
+.sobre-oscuro :focus-visible { outline-color: var(--color-cartel); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 @layer components {
-  .boton { @apply inline-flex items-center justify-center gap-2 rounded-none border-2 border-tinta bg-tinta px-5 py-3 text-sm font-bold uppercase tracking-wide text-papel transition hover:bg-papel hover:text-tinta disabled:cursor-not-allowed disabled:opacity-50; }
-  .boton-claro { @apply inline-flex items-center justify-center gap-2 rounded-none border-2 border-tinta bg-papel px-5 py-3 text-sm font-bold uppercase tracking-wide text-tinta transition hover:bg-tinta hover:text-papel disabled:cursor-not-allowed disabled:opacity-50; }
-  .boton-chico { @apply inline-flex items-center justify-center rounded-none border border-tinta px-3 py-1.5 text-xs font-semibold uppercase tracking-wide hover:bg-tinta hover:text-papel disabled:opacity-50; }
-  .campo { @apply w-full rounded-none border border-linea bg-papel px-3 py-2.5 text-base text-tinta placeholder:text-gris focus:border-tinta; }
+  .boton { @apply inline-flex items-center justify-center gap-2 rounded-md border-2 border-tinta bg-tinta px-5 py-3 text-base font-bold text-papel transition-colors hover:bg-papel hover:text-tinta disabled:cursor-not-allowed disabled:opacity-50; }
+  .boton-claro { @apply inline-flex items-center justify-center gap-2 rounded-md border-2 border-tinta bg-papel px-5 py-3 text-base font-bold text-tinta transition-colors hover:bg-tinta hover:text-papel disabled:cursor-not-allowed disabled:opacity-50; }
+  .boton-chico { @apply inline-flex items-center justify-center rounded border border-tinta px-3 py-1.5 text-sm font-semibold hover:bg-tinta hover:text-papel disabled:opacity-50; }
+  .campo { @apply w-full rounded-md border border-linea bg-papel px-3 py-2.5 text-base text-tinta placeholder:text-gris focus:border-tinta; }
   .etiqueta { @apply mb-1 block text-sm font-semibold; }
-  .tarjeta { @apply border border-linea bg-papel p-4; }
-  .titulo { @apply text-2xl font-black uppercase tracking-tight sm:text-3xl; }
-  .subtitulo { @apply text-lg font-bold uppercase tracking-tight; }
+  .tarjeta { @apply rounded-md border border-linea bg-papel p-4; }
+  .titulo { @apply font-cartel text-4xl font-extrabold leading-none tracking-tight sm:text-5xl; }
+  .subtitulo { @apply font-cartel text-2xl font-extrabold leading-none tracking-tight sm:text-3xl; }
   .aviso { @apply border-l-4 border-tinta bg-humo px-4 py-3 text-sm; }
   .aviso-error { @apply border-l-4 border-alerta bg-red-50 px-4 py-3 text-sm text-alerta; }
   .aviso-ok { @apply border-l-4 border-ok bg-green-50 px-4 py-3 text-sm text-ok; }

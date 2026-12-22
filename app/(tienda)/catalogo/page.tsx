@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { buscarProductos, listasFiltros, tiendaConfigurada } from "@/lib/tienda";
 import { TarjetaProducto } from "@/components/tienda/TarjetaProducto";
 import { pesosACentavos } from "@/lib/dinero";
+import { FormularioFiltros } from "@/components/tienda/FormularioFiltros";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Catálogo" };
@@ -22,74 +24,59 @@ export default async function Catalogo({ searchParams }: { searchParams: Busqued
   };
   const [productos, listas] = await Promise.all([buscarProductos(filtros), listasFiltros()]);
 
+  const seccion = listas.categorias.find((c) => c.slug === filtros.categoria);
+  const marca = listas.marcas.find((m) => m.slug === filtros.marca);
+  const titulo = seccion?.nombre ?? marca?.nombre ?? (filtros.q ? `“${filtros.q}”` : "Catálogo");
+  const valores = { q: filtros.q, categoria: filtros.categoria, marca: filtros.marca, talle: filtros.talle, min: uno(sp.min), max: uno(sp.max), orden: filtros.orden };
+  const cantidadFiltros = [filtros.marca, filtros.talle, filtros.min, filtros.max, filtros.orden].filter((x) => x !== undefined).length;
+  const soloSeccion = !!filtros.categoria && !filtros.q && cantidadFiltros === 0;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-      <aside>
-        <form className="space-y-4 border border-linea p-4" aria-label="Filtros">
-          <h1 className="titulo">Catálogo</h1>
-          <div>
-            <label className="etiqueta" htmlFor="q">Buscar</label>
-            <input id="q" name="q" defaultValue={filtros.q} className="campo" placeholder="Modelo, marca o color" />
+    <div className="space-y-5">
+      <h1 className="titulo">{titulo}</h1>
+
+      <nav aria-label="Secciones" className="-mx-4 overflow-x-auto px-4 pb-1">
+        <ul className="flex w-max gap-2">
+          <li>
+            <Link href="/catalogo" aria-current={!filtros.categoria ? "page" : undefined} className={`inline-flex rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${!filtros.categoria ? "bg-tinta text-papel ring-tinta" : "bg-papel ring-linea hover:ring-tinta"}`}>Todo</Link>
+          </li>
+          {listas.categorias.map((c) => (
+            <li key={c.slug}>
+              <Link href={`/catalogo?categoria=${c.slug}`} aria-current={filtros.categoria === c.slug ? "page" : undefined} className={`inline-flex whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${filtros.categoria === c.slug ? "bg-tinta text-papel ring-tinta" : "bg-papel ring-linea hover:ring-tinta"}`}>{c.nombre}</Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
+        <aside>
+          <details className="rounded-md bg-papel ring-1 ring-linea lg:hidden" open={cantidadFiltros > 0 ? true : undefined}>
+            <summary className="cursor-pointer select-none px-4 py-3 font-semibold">Filtrar y ordenar{cantidadFiltros > 0 ? ` (${cantidadFiltros})` : ""}</summary>
+            <div className="border-t border-linea p-4"><FormularioFiltros id="f-celu" listas={listas} v={valores} /></div>
+          </details>
+          <div className="hidden rounded-md bg-papel p-4 ring-1 ring-linea lg:sticky lg:top-24 lg:block">
+            <FormularioFiltros id="f-compu" listas={listas} v={valores} />
           </div>
-          <div>
-            <label className="etiqueta" htmlFor="categoria">Sección</label>
-            <select id="categoria" name="categoria" defaultValue={filtros.categoria ?? ""} className="campo">
-              <option value="">Todos</option>
-              {listas.categorias.map((c) => <option key={c.slug} value={c.slug}>{c.nombre}</option>)}
-            </select>
-          </div>
-          {listas.marcas.length > 0 && (
-            <div>
-              <label className="etiqueta" htmlFor="marca">Marca</label>
-              <select id="marca" name="marca" defaultValue={filtros.marca ?? ""} className="campo">
-                <option value="">Todas</option>
-                {listas.marcas.map((m) => <option key={m.slug} value={m.slug}>{m.nombre}</option>)}
-              </select>
+        </aside>
+        <section aria-live="polite">
+          {!tiendaConfigurada() ? (
+            <p className="aviso">La tienda está en configuración. Volvé pronto.</p>
+          ) : productos.length === 0 ? (
+            <div className="rounded-md bg-papel p-6 ring-1 ring-linea">
+              <p className="font-semibold">{soloSeccion ? "Todavía no hay zapatillas publicadas en esta sección." : "No encontramos zapatillas con esa búsqueda."}</p>
+              <p className="mt-1 text-gris">{soloSeccion ? "Probá con otra sección o volvé en unos días." : "Probá con menos filtros o con otra palabra."}</p>
+              <Link href="/catalogo" className="boton-claro mt-4">Ver todo el catálogo</Link>
             </div>
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-gris">{productos.length} {productos.length === 1 ? "zapatilla" : "zapatillas"}</p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {productos.map((p) => <TarjetaProducto key={p.id} p={p} />)}
+              </div>
+            </>
           )}
-          <div>
-            <label className="etiqueta" htmlFor="talle">Talle con stock</label>
-            <select id="talle" name="talle" defaultValue={filtros.talle ?? ""} className="campo">
-              <option value="">Cualquiera</option>
-              {listas.talles.map((t) => <option key={`${t.sistema}-${t.codigo}`} value={t.codigo}>{t.codigo} {t.sistema}</option>)}
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="etiqueta" htmlFor="min">Desde $</label>
-              <input id="min" name="min" inputMode="numeric" defaultValue={uno(sp.min)} className="campo" />
-            </div>
-            <div>
-              <label className="etiqueta" htmlFor="max">Hasta $</label>
-              <input id="max" name="max" inputMode="numeric" defaultValue={uno(sp.max)} className="campo" />
-            </div>
-          </div>
-          <div>
-            <label className="etiqueta" htmlFor="orden">Ordenar</label>
-            <select id="orden" name="orden" defaultValue={filtros.orden ?? ""} className="campo">
-              <option value="">Destacados</option>
-              <option value="nuevos">Más nuevos</option>
-              <option value="precio_asc">Menor precio</option>
-              <option value="precio_desc">Mayor precio</option>
-            </select>
-          </div>
-          <button className="boton w-full">Filtrar</button>
-        </form>
-      </aside>
-      <section aria-live="polite">
-        {!tiendaConfigurada() ? (
-          <p className="aviso">La tienda está en configuración. Volvé pronto.</p>
-        ) : productos.length === 0 ? (
-          <p className="aviso">No encontramos zapatillas con esos filtros.</p>
-        ) : (
-          <>
-            <p className="mb-3 text-sm text-gris">{productos.length} {productos.length === 1 ? "producto" : "productos"}</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {productos.map((p) => <TarjetaProducto key={p.id} p={p} />)}
-            </div>
-          </>
-        )}
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

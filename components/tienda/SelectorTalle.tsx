@@ -26,7 +26,7 @@ export function SelectorTalle({ variantes, nombre, slug }: { variantes: Variante
                 disabled={sinStock}
                 aria-pressed={elegida === v.id}
                 onClick={() => { setElegida(v.id); setAgregado(false); }}
-                className={`border-2 py-3 text-sm font-bold ${elegida === v.id ? "border-tinta bg-tinta text-papel" : "border-linea hover:border-tinta"} disabled:cursor-not-allowed disabled:text-zinc-400 disabled:line-through`}
+                className={`rounded-md border-2 py-3 text-base font-bold ${elegida === v.id ? "border-tinta bg-tinta text-papel" : "border-linea bg-papel hover:border-tinta"} disabled:cursor-not-allowed disabled:text-zinc-400 disabled:line-through`}
               >
                 {v.talle}
               </button>

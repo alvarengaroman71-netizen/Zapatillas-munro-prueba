@@ -30,14 +30,14 @@ export default async function Seguimiento({ params, searchParams }: {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <p className="text-sm uppercase tracking-wide text-gris">Pedido</p>
+        <p className="text-sm text-gris">Pedido</p>
         <h1 className="titulo">{p.codigo_publico}</h1>
       </div>
       {sp.whatsapp === "1" && p.estado === "pendiente_confirmacion" && (
         <p className="aviso">Se abrió WhatsApp con tu pedido. Si no lo enviaste, mandalo para que podamos confirmarlo. Guardá este enlace para seguir tu pedido.</p>
       )}
       <section className="tarjeta space-y-2" aria-live="polite">
-        <p className="text-xl font-black uppercase">{estado.texto}</p>
+        <p className="font-cartel text-3xl font-extrabold leading-none">{estado.texto}</p>
         <p className="text-gris">{estado.explicacion}</p>
         {pendiente && vigente && <p className="text-sm">La reserva vence el {vence}.</p>}
       </section>

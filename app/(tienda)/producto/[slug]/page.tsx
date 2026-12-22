@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { productoPorSlug } from "@/lib/tienda";
 import { formatearPrecio } from "@/lib/dinero";
@@ -29,20 +30,23 @@ export default async function Producto({ params }: { params: Params }) {
     <article className="grid gap-8 md:grid-cols-2">
       <div className="space-y-2">
         {imagenes.length === 0 ? (
-          <div className="flex aspect-square items-center justify-center bg-humo text-sm uppercase text-gris">Sin foto</div>
+          <div className="flex aspect-square items-center justify-center rounded-md bg-papel text-sm text-gris">Sin foto</div>
         ) : (
           imagenes.map((img, i) => (
-            <div key={img.storage_path} className="relative aspect-square bg-humo">
+            <div key={img.storage_path} className="relative aspect-square overflow-hidden rounded-md bg-papel">
               <Image src={urlFoto(img.storage_path)!} alt={img.alt_text || p.nombre} fill priority={i === 0} sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
             </div>
           ))
         )}
       </div>
-      <div className="space-y-5 md:sticky md:top-32 md:self-start">
-        <p className="text-sm uppercase tracking-wide text-gris">{p.marca ?? "Genérico"} · {p.categoria}</p>
+      <div className="space-y-5 md:sticky md:top-24 md:self-start">
+        <nav aria-label="Ubicación" className="text-sm text-gris">
+          <Link href={`/catalogo?categoria=${p.categoria_slug}`} className="underline-offset-4 hover:underline">{p.categoria}</Link>
+          {p.marca && p.marca_slug && <> / <Link href={`/catalogo?marca=${p.marca_slug}`} className="underline-offset-4 hover:underline">{p.marca}</Link></>}
+        </nav>
         <h1 className="titulo">{p.nombre}</h1>
-        {(p.modelo || p.colorway) && <p className="text-gris">{[p.modelo, p.colorway].filter(Boolean).join(" · ")}</p>}
-        <p className="text-3xl font-black">{formatearPrecio(p.precio_venta_centavos)}</p>
+        {p.colorway && <p className="text-gris">Color: {p.colorway}</p>}
+        <p className="font-cartel text-5xl font-black leading-none">{formatearPrecio(p.precio_venta_centavos)}</p>
         {variantes.length > 0 ? (
           <SelectorTalle variantes={variantes} nombre={p.nombre} slug={p.slug} />
         ) : (

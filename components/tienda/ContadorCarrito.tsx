@@ -9,9 +9,9 @@ export function ContadorCarrito() {
   const montado = useMontado();
   const total = montado ? items.reduce((a, i) => a + i.cantidad, 0) : 0;
   return (
-    <Link href="/carrito" className="relative inline-flex items-center gap-2 border-2 border-papel px-3 py-2 text-sm font-bold uppercase hover:bg-papel hover:text-tinta" aria-label={`Carrito, ${total} productos`}>
+    <Link href="/carrito" className="inline-flex items-center gap-2 rounded-md border border-white/30 py-1.5 pl-3 pr-1.5 text-sm font-semibold hover:border-papel" aria-label={`Carrito, ${total} ${total === 1 ? "producto" : "productos"}`}>
       Carrito
-      <span className="min-w-6 bg-papel px-1.5 text-center text-tinta">{total}</span>
+      <span className={`min-w-6 rounded px-1.5 py-0.5 text-center text-xs font-bold ${total > 0 ? "bg-cartel text-tinta" : "bg-white/15 text-papel"}`}>{total}</span>
     </Link>
   );
 }
