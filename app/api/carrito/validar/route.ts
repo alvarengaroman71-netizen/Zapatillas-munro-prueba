@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   const porProducto = new Map((catalogo ?? []).map((p) => [p.id as string, p]));
   const items = (variantes ?? []).flatMap((v) => {
     const p = porProducto.get(v.product_id as string);
-    if (!p) return [];
+    if (!p || p.precio_venta_centavos === null) return [];
     return [{
       variante_id: v.id, producto_id: p.id, slug: p.slug, nombre: p.nombre,
       talle: (v.sizes as unknown as { codigo: string } | null)?.codigo ?? "",

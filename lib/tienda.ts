@@ -5,7 +5,7 @@ import { integraciones } from "@/lib/env";
 export type ProductoCatalogo = {
   id: string; slug: string; nombre: string; modelo: string | null; colorway: string | null; descripcion: string;
   destacado: boolean; situacion_origen: string; creado_en: string; marca: string | null; marca_slug: string | null;
-  categoria: string; categoria_slug: string; precio_venta_centavos: number; imagen_principal: string | null;
+  categoria: string; categoria_slug: string; precio_venta_centavos: number | null; imagen_principal: string | null;
   imagen_alt: string | null; disponible_total: number; talles_con_stock: string[];
 };
 
@@ -29,8 +29,8 @@ export async function buscarProductos(f: Filtros = {}, limite = 60): Promise<Pro
   if (f.min !== undefined) consulta = consulta.gte("precio_venta_centavos", f.min);
   if (f.max !== undefined) consulta = consulta.lte("precio_venta_centavos", f.max);
   switch (f.orden) {
-    case "precio_asc": consulta = consulta.order("precio_venta_centavos", { ascending: true }); break;
-    case "precio_desc": consulta = consulta.order("precio_venta_centavos", { ascending: false }); break;
+    case "precio_asc": consulta = consulta.order("precio_venta_centavos", { ascending: true, nullsFirst: false }); break;
+    case "precio_desc": consulta = consulta.order("precio_venta_centavos", { ascending: false, nullsFirst: false }); break;
     case "nuevos": consulta = consulta.order("creado_en", { ascending: false }); break;
     default: consulta = consulta.order("destacado", { ascending: false }).order("creado_en", { ascending: false });
   }

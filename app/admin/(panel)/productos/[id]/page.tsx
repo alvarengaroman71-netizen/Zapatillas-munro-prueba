@@ -51,7 +51,7 @@ export default async function FichaProducto({ params, searchParams }: {
   const publicable = p.situacion_origen === "marca_verificada" || p.situacion_origen === "generico_legitimo";
   const lista = [
     { ok: publicable, texto: "Origen verificado", ancla: "#origen" },
-    { ok: Boolean(precio), texto: "Tiene precio", ancla: "#precio" },
+    { ok: Boolean(precio), texto: precio ? "Tiene precio" : "Sin precio: dirá Consultar precio", ancla: "#precio" },
     { ok: (fotos.data ?? []).length > 0, texto: "Tiene fotos", ancla: "#fotos" },
     { ok: stockTotal > 0, texto: "Tiene stock", ancla: "#stock" },
   ];
@@ -71,7 +71,7 @@ export default async function FichaProducto({ params, searchParams }: {
       </div>
       <Mensaje sp={sp} />
 
-      <Seccion titulo="Publicación" ayuda="Para que aparezca en la tienda tienen que estar los cuatro puntos en verde.">
+      <Seccion titulo="Publicación" ayuda="Para publicarlo hace falta el origen verificado. Sin precio se muestra con el botón Consultar precio por WhatsApp, y sin stock aparece como Sin stock.">
         <ul className="grid gap-2 sm:grid-cols-4">
           {lista.map((l) => (
             <li key={l.texto}><a href={l.ancla} className={`block border-l-4 px-3 py-2 text-sm ${l.ok ? "border-ok bg-green-50" : "border-alerta bg-red-50"}`}>{l.ok ? "✓" : "✗"} {l.texto}</a></li>

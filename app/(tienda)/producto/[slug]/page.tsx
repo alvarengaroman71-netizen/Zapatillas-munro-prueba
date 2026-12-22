@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { productoPorSlug } from "@/lib/tienda";
+import { productoPorSlug, configuracionPublica } from "@/lib/tienda";
+import { enlaceWhatsapp } from "@/lib/whatsapp";
+import { env } from "@/lib/env";
 import { formatearPrecio } from "@/lib/dinero";
 import { urlFoto } from "@/lib/supabase/storage";
 import { SelectorTalle } from "@/components/tienda/SelectorTalle";
@@ -22,6 +24,14 @@ export default async function Producto({ params }: { params: Params }) {
   const r = await productoPorSlug(slug);
   if (!r) notFound();
   const { producto: p, imagenes, variantes } = r;
+  let consulta: string | null = null;
+  if (p.precio_venta_centavos === null) {
+    const conf = await configuracionPublica();
+    if (conf?.whatsapp_numero) {
+      const mensaje = `Hola! Quiero consultar el precio y los talles de ${p.nombre}.\n${env.siteUrl}/producto/${p.slug}`;
+      try { consulta = enlaceWhatsapp(conf.whatsapp_numero, mensaje); } catch { consulta = null; }
+    }
+  }
   const leyenda = p.situacion_origen === "marca_verificada"
     ? `Producto ${p.marca} con documentación de origen revisada.`
     : "Producto genérico sin marca, con origen acreditado.";
@@ -46,11 +56,25 @@ export default async function Producto({ params }: { params: Params }) {
         </nav>
         <h1 className="titulo">{p.nombre}</h1>
         {p.colorway && <p className="text-gris">Color: {p.colorway}</p>}
-        <p className="font-cartel text-5xl font-black leading-none">{formatearPrecio(p.precio_venta_centavos)}</p>
-        {variantes.length > 0 ? (
-          <SelectorTalle variantes={variantes} nombre={p.nombre} slug={p.slug} />
+        {p.precio_venta_centavos ? (
+          <>
+            <p className="font-cartel text-5xl font-black leading-none">{formatearPrecio(p.precio_venta_centavos)}</p>
+            {variantes.length > 0 ? (
+              <SelectorTalle variantes={variantes} nombre={p.nombre} slug={p.slug} />
+            ) : (
+              <p className="aviso">Sin talles disponibles por ahora.</p>
+            )}
+          </>
         ) : (
-          <p className="aviso">Sin talles disponibles por ahora.</p>
+          <div className="space-y-3">
+            <p className="font-cartel text-4xl font-black leading-none">Consultar precio</p>
+            {p.talles_con_stock.length > 0 && <p className="text-gris">Talles disponibles: {p.talles_con_stock.join(", ")}</p>}
+            {consulta ? (
+              <a href={consulta} target="_blank" rel="noopener noreferrer" className="boton w-full sm:w-auto">Consultar precio y talles por WhatsApp</a>
+            ) : (
+              <p className="aviso">Escribinos para saber el precio y los talles.</p>
+            )}
+          </div>
         )}
         {p.descripcion && <div className="whitespace-pre-line border-t border-linea pt-4 text-sm leading-relaxed">{p.descripcion}</div>}
         <p className="text-xs text-gris">{leyenda}</p>
