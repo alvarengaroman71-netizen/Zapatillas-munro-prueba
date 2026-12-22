@@ -10,9 +10,9 @@ export function TarjetaProducto({ p }: { p: ProductoCatalogo }) {
   const talles = p.talles_con_stock ?? [];
   return (
     <Link href={`/producto/${p.slug}`} className="group flex flex-col overflow-hidden rounded-md bg-papel ring-1 ring-linea transition-shadow hover:ring-2 hover:ring-tinta">
-      <div className="relative aspect-[4/5] bg-humo">
+      <div className="relative aspect-square bg-papel">
         {foto ? (
-          <Image src={foto} alt={p.imagen_alt || p.nombre} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover" />
+          <Image src={foto} alt={p.imagen_alt || p.nombre} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-contain" />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-gris">Sin foto</div>
         )}
