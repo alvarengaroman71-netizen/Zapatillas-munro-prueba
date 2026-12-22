@@ -45,7 +45,7 @@ export default async function Producto({ params }: { params: Params }) {
           imagenes.map((img, i) => (
             <div key={img.storage_path} className="overflow-hidden rounded-md bg-papel">
               {/* La foto se muestra entera, con su propia forma: los catálogos traen texto y talles en los costados. */}
-              <Image src={urlFoto(img.storage_path)!} alt={img.alt_text || p.nombre} width={1200} height={1200} priority={i === 0} sizes="(max-width: 768px) 100vw, 50vw" className="h-auto max-h-[80vh] w-full object-contain" />
+              <Image src={urlFoto(img.storage_path)!} alt={img.alt_text || p.nombre} width={1600} height={1000} priority={i === 0} sizes="(max-width: 768px) 100vw, 50vw" className="h-auto max-h-[80vh] w-full object-contain" />
             </div>
           ))
         )}
