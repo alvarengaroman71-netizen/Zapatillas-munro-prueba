@@ -529,3 +529,70 @@ export async function importarFoto(form: FormData): Promise<ResultadoImportacion
 export async function terminarImportacion() {
   revalidatePath("/admin/productos");
 }
+
+// ---------------------------------------------------------------- edición de a muchas
+const MAX_MASIVO = 60;
+
+/** Aplica una acción a varios productos marcados en la lista. La base valida el rol en cada paso. */
+export async function accionMasiva(form: FormData) {
+  await exigirSesion();
+  const ruta = vuelta(form, "/admin/productos");
+  const ids = [...new Set(form.getAll("ids").map(String).filter((t) => uuid.safeParse(t).success))];
+  if (!ids.length) conMensaje(ruta, "error", "Marcá al menos una zapatilla.");
+  if (ids.length > MAX_MASIVO) conMensaje(ruta, "error", `Podés cambiar hasta ${MAX_MASIVO} a la vez.`);
+  const accion = texto(form, "accion");
+  const sb = await clienteSesion();
+
+  if (accion === "precio") {
+    const c = pesosACentavos(texto(form, "precio"));
+    if (!c) conMensaje(ruta, "error", "Escribí el precio en pesos, por ejemplo 89.990");
+    let hechos = 0;
+    let primerError = "";
+    for (const id of ids) {
+      const { error } = await sb.rpc("cambiar_precio_venta", { p_producto: id, p_precio_centavos: c });
+      if (error) primerError ||= mensajeError(error); else hechos++;
+    }
+    revalidatePath("/");
+    if (!hechos) conMensaje(ruta, "error", primerError || "No se pudo cambiar el precio.");
+    conMensaje(ruta, "ok", `Precio puesto en ${hechos} de ${ids.length}.${primerError ? ` Las otras: ${primerError}` : ""}`);
+  }
+
+  if (accion === "stock") {
+    const talle = texto(form, "talle");
+    const cantidad = Number.parseInt(texto(form, "cantidad"), 10);
+    if (!uuid.safeParse(talle).success) conMensaje(ruta, "error", "Elegí el talle.");
+    if (!Number.isInteger(cantidad) || cantidad <= 0 || cantidad > 1000) conMensaje(ruta, "error", "Indicá cuántos pares sumar (de 1 a 1000).");
+    // Crea el talle en las que no lo tienen y después suma el stock.
+    const { data: existentes } = await sb.from("product_variants").select("id, product_id").eq("size_id", talle).in("product_id", ids);
+    const tienen = new Set((existentes ?? []).map((v) => v.product_id as string));
+    const faltan = ids.filter((id) => !tienen.has(id));
+    if (faltan.length) {
+      const { error } = await sb.from("product_variants").insert(faltan.map((product_id) => ({ product_id, size_id: talle })));
+      if (error) conMensaje(ruta, "error", mensajeError(error));
+    }
+    const { data: variantes } = await sb.from("product_variants").select("id").eq("size_id", talle).in("product_id", ids);
+    let hechos = 0;
+    let primerError = "";
+    for (const v of variantes ?? []) {
+      const { error } = await sb.rpc("ajustar_stock", { p_variante: v.id, p_delta: cantidad, p_motivo: "Carga de a muchas desde la lista" });
+      if (error) primerError ||= mensajeError(error); else hechos++;
+    }
+    revalidatePath("/");
+    if (!hechos) conMensaje(ruta, "error", primerError || "No se pudo cargar el stock.");
+    conMensaje(ruta, "ok", `Stock sumado en ${hechos} de ${ids.length}.${primerError ? ` Las otras: ${primerError}` : ""}`);
+  }
+
+  if (accion === "publicar" || accion === "ocultar") {
+    let q = sb.from("products").update({ activo: accion === "publicar" }).in("id", ids).eq("archivado", false);
+    if (accion === "publicar") q = q.in("situacion_origen", ["marca_verificada", "generico_legitimo"]);
+    const { data, error } = await q.select("id");
+    if (error) conMensaje(ruta, "error", mensajeError(error));
+    revalidatePath("/");
+    const n = data?.length ?? 0;
+    if (accion === "ocultar") conMensaje(ruta, "ok", `${n} ocultas de la tienda.`);
+    if (!n) conMensaje(ruta, "error", "Ninguna se pudo publicar: hace falta tener el origen verificado.");
+    conMensaje(ruta, "ok", `${n} publicadas.${n < ids.length ? ` ${ids.length - n} quedaron ocultas porque falta verificar el origen.` : ""}`);
+  }
+
+  conMensaje(ruta, "error", "Acción desconocida.");
+}

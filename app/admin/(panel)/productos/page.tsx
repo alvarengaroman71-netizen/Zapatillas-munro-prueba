@@ -5,6 +5,8 @@ import { clienteSesion, sesionPanel } from "@/lib/supabase/servidor";
 import { formatearPrecio } from "@/lib/dinero";
 import { SITUACIONES_ORIGEN } from "@/lib/estados";
 import { Mensaje } from "@/components/admin/Mensaje";
+import { MarcarTodas, ContadorMarcadas } from "@/components/admin/EdicionMasiva";
+import { accionMasiva } from "@/app/admin/acciones";
 
 type Fila = {
   id: string; nombre: string; slug: string; activo: boolean; archivado: boolean; situacion_origen: string;
@@ -21,7 +23,10 @@ export default async function Productos({ searchParams }: { searchParams: Promis
   const s = (await sesionPanel())!;
   const sb = await clienteSesion();
   const pagina = Math.max(1, Math.min(1000, Number.parseInt(sp.pagina ?? "1", 10) || 1));
-  const { data: secciones } = await sb.from("categories").select("id, nombre").order("orden");
+  const [{ data: secciones }, { data: talles }] = await Promise.all([
+    sb.from("categories").select("id, nombre").order("orden"),
+    sb.from("sizes").select("id, codigo, sistema").order("orden"),
+  ]);
   let q = sb.from("products")
     .select("id, nombre, slug, activo, archivado, situacion_origen, categories(nombre), brands(nombre), product_prices(precio_venta_centavos, vigente_desde), product_variants(stock_disponible, stock_reservado), product_images(storage_path, es_principal)", { count: "exact" })
     .order("actualizado_en", { ascending: false }).order("nombre")
@@ -40,6 +45,7 @@ export default async function Productos({ searchParams }: { searchParams: Promis
     u.set("pagina", String(n));
     return `/admin/productos?${u.toString()}`;
   };
+  const volver = enlace(pagina);
 
   return (
     <>
@@ -71,9 +77,33 @@ export default async function Productos({ searchParams }: { searchParams: Promis
       </form>
       <p className="text-sm text-gris">{total} productos{paginas > 1 ? ` · página ${pagina} de ${paginas}` : ""}</p>
       {filas.length === 0 ? <p className="aviso">No hay productos todavía.</p> : (
+        <form id="masivo" action={accionMasiva} className="space-y-3">
+        <input type="hidden" name="volver" value={volver} />
+        <fieldset className="sticky top-0 z-10 space-y-3 rounded-md border border-linea bg-papel p-3 shadow-sm">
+          <legend className="sr-only">Cambiar varias a la vez</legend>
+          <p className="text-sm font-semibold"><ContadorMarcadas formId="masivo" /></p>
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+            <div className="flex items-end gap-2">
+              <label className="text-sm">Precio $<input name="precio" inputMode="decimal" placeholder="89.990" className="campo mt-1 w-32" /></label>
+              <button name="accion" value="precio" className="boton-chico">Poner precio</button>
+            </div>
+            <div className="flex items-end gap-2">
+              <label className="text-sm">Talle<select name="talle" className="campo mt-1 w-28" defaultValue="">
+                <option value="">Elegí</option>
+                {(talles ?? []).map((t) => <option key={t.id} value={t.id}>{t.codigo}{t.sistema && t.sistema !== "AR" ? ` ${t.sistema}` : ""}</option>)}
+              </select></label>
+              <label className="text-sm">Pares<input name="cantidad" type="number" min={1} max={1000} placeholder="1" className="campo mt-1 w-20" /></label>
+              <button name="accion" value="stock" className="boton-chico">Sumar stock</button>
+            </div>
+            <div className="flex items-end gap-2">
+              <button name="accion" value="publicar" className="boton-chico">Publicar</button>
+              <button name="accion" value="ocultar" className="boton-chico">Ocultar</button>
+            </div>
+          </div>
+        </fieldset>
         <div className="overflow-x-auto border border-linea bg-papel">
           <table className="w-full text-left text-sm">
-            <thead className="bg-humo text-xs uppercase"><tr><th className="p-2">Foto</th><th className="p-2">Producto</th><th className="p-2">Precio</th><th className="p-2">Stock</th><th className="p-2">Origen</th><th className="p-2">En tienda</th></tr></thead>
+            <thead className="bg-humo text-xs uppercase"><tr><th className="p-2"><MarcarTodas formId="masivo" /></th><th className="p-2">Foto</th><th className="p-2">Producto</th><th className="p-2">Precio</th><th className="p-2">Stock</th><th className="p-2">Origen</th><th className="p-2">En tienda</th></tr></thead>
             <tbody>
               {filas.map((p) => {
                 const precio = [...p.product_prices].sort((a, b) => b.vigente_desde.localeCompare(a.vigente_desde))[0];
@@ -81,6 +111,7 @@ export default async function Productos({ searchParams }: { searchParams: Promis
                 const foto = urlFoto((p.product_images.find((i) => i.es_principal) ?? p.product_images[0])?.storage_path);
                 return (
                   <tr key={p.id} className="border-t border-linea">
+                    <td className="p-2"><input type="checkbox" name="ids" value={p.id} aria-label={`Marcar ${p.nombre}`} className="h-5 w-5 accent-tinta" /></td>
                     <td className="p-2">{foto ? <Link href={`/admin/productos/${p.id}`}><Image src={foto} alt={p.nombre} width={64} height={64} className="h-16 w-16 object-cover" /></Link> : <span className="text-xs text-gris">Sin foto</span>}</td>
                     <td className="p-2"><Link href={`/admin/productos/${p.id}`} className="font-bold underline">{p.nombre}</Link><br /><span className="text-xs text-gris">{p.brands?.nombre ?? "Genérico"} · {p.categories?.nombre}</span></td>
                     <td className="p-2">{precio ? formatearPrecio(precio.precio_venta_centavos) : <span className="text-alerta">Sin precio</span>}</td>
@@ -93,6 +124,7 @@ export default async function Productos({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         </div>
+        </form>
       )}
       {paginas > 1 && (
         <nav className="flex gap-2">
