@@ -30,12 +30,13 @@ export default async function Catalogo({ searchParams }: { searchParams: Busqued
   const valores = { q: filtros.q, categoria: filtros.categoria, marca: filtros.marca, talle: filtros.talle, min: uno(sp.min), max: uno(sp.max), orden: filtros.orden };
   const cantidadFiltros = [filtros.marca, filtros.talle, filtros.min, filtros.max, filtros.orden].filter((x) => x !== undefined).length;
   const soloSeccion = !!filtros.categoria && !filtros.q && cantidadFiltros === 0;
+  const sinNada = !filtros.categoria && !filtros.q && cantidadFiltros === 0;
 
   return (
     <div className="space-y-5">
       <h1 className="titulo">{titulo}</h1>
 
-      <nav aria-label="Secciones" className="-mx-4 overflow-x-auto px-4 pb-1">
+      <nav aria-label="Secciones" className="-mx-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin]">
         <ul className="flex w-max gap-2">
           <li>
             <Link href="/catalogo" aria-current={!filtros.categoria ? "page" : undefined} className={`inline-flex rounded-md px-3 py-1.5 text-sm font-semibold ring-1 ${!filtros.categoria ? "bg-tinta text-papel ring-tinta" : "bg-papel ring-linea hover:ring-tinta"}`}>Todo</Link>
@@ -63,9 +64,9 @@ export default async function Catalogo({ searchParams }: { searchParams: Busqued
             <p className="aviso">La tienda está en configuración. Volvé pronto.</p>
           ) : productos.length === 0 ? (
             <div className="rounded-md bg-papel p-6 ring-1 ring-linea">
-              <p className="font-semibold">{soloSeccion ? "Todavía no hay zapatillas publicadas en esta sección." : "No encontramos zapatillas con esa búsqueda."}</p>
-              <p className="mt-1 text-gris">{soloSeccion ? "Probá con otra sección o volvé en unos días." : "Probá con menos filtros o con otra palabra."}</p>
-              <Link href="/catalogo" className="boton-claro mt-4">Ver todo el catálogo</Link>
+              <p className="font-semibold">{sinNada ? "Todavía no hay zapatillas publicadas." : soloSeccion ? "Todavía no hay zapatillas publicadas en esta sección." : "No encontramos zapatillas con esa búsqueda."}</p>
+              <p className="mt-1 text-gris">{sinNada ? "Estamos cargando el catálogo. Volvé en unos días." : soloSeccion ? "Probá con otra sección o volvé en unos días." : "Probá con menos filtros o con otra palabra."}</p>
+              {!sinNada && <Link href="/catalogo" className="boton-claro mt-4">Ver todo el catálogo</Link>}
             </div>
           ) : (
             <>
