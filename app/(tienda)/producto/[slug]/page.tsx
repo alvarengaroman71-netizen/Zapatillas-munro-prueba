@@ -23,7 +23,7 @@ export default async function Producto({ params }: { params: Params }) {
   const { slug } = await params;
   const r = await productoPorSlug(slug);
   if (!r) notFound();
-  const { producto: p, imagenes, variantes } = r;
+  const { producto: p, imagenes, variantes, colores } = r;
   let consulta: string | null = null;
   if (p.precio_venta_centavos === null) {
     const conf = await configuracionPublica();
@@ -56,7 +56,24 @@ export default async function Producto({ params }: { params: Params }) {
           {p.marca && p.marca_slug && p.marca !== p.categoria && <> / <Link href={`/catalogo?marca=${p.marca_slug}`} className="underline-offset-4 hover:underline">{p.marca}</Link></>}
         </nav>
         <h1 className="titulo">{p.nombre}</h1>
-        {p.colorway && <p className="text-gris">Color: {p.colorway}</p>}
+        {colores.length > 1 ? (
+          <nav aria-label="Colores" className="space-y-2">
+            <p className="text-sm font-semibold">Elegí el color: {colores.find((c) => c.slug === p.slug)?.etiqueta ?? p.colorway}</p>
+            <ul className="flex flex-wrap gap-2">
+              {colores.map((c) => (
+                <li key={c.slug}>
+                  <Link href={`/producto/${c.slug}`} scroll={false} aria-current={c.slug === p.slug ? "page" : undefined}
+                    className={`inline-flex rounded-md px-3 py-2 text-sm font-semibold ring-1 ${c.slug === p.slug ? "bg-tinta text-papel ring-tinta" : "bg-papel ring-linea hover:ring-tinta"}`}>
+                    {c.etiqueta}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {p.descripcion && <p className="whitespace-pre-line text-sm">{p.descripcion}</p>}
+          </nav>
+        ) : (
+          p.colorway && <p className="text-gris">Color: {p.colorway}</p>
+        )}
         {p.precio_venta_centavos ? (
           <>
             <p className="font-cartel text-5xl font-black leading-none">{formatearPrecio(p.precio_venta_centavos)}</p>
@@ -77,7 +94,7 @@ export default async function Producto({ params }: { params: Params }) {
             )}
           </div>
         )}
-        {p.descripcion && <div className="whitespace-pre-line border-t border-linea pt-4 text-sm leading-relaxed">{p.descripcion}</div>}
+        {p.descripcion && colores.length <= 1 && <div className="whitespace-pre-line border-t border-linea pt-4 text-sm leading-relaxed">{p.descripcion}</div>}
         {leyenda && <p className="text-xs text-gris">{leyenda}</p>}
       </div>
     </article>

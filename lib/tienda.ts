@@ -70,14 +70,27 @@ export async function productoPorSlug(slug: string) {
   const sb = clientePublico();
   const { data: p } = await sb.from("vista_catalogo").select("*").eq("slug", slug).maybeSingle();
   if (!p) return null;
-  const [imgs, vars] = await Promise.all([
+  // Otros colores del mismo modelo, en la misma sección y marca: cada color es su propio producto.
+  let hermanosQ = sb.from("vista_catalogo").select("slug, nombre, colorway").eq("categoria_slug", p.categoria_slug).eq("modelo", p.modelo ?? "").not("colorway", "is", null).order("colorway").limit(24);
+  hermanosQ = p.marca_slug ? hermanosQ.eq("marca_slug", p.marca_slug) : hermanosQ.is("marca_slug", null);
+  const [imgs, vars, hermanosR] = await Promise.all([
     sb.from("product_images").select("storage_path, alt_text, orden, es_principal").eq("product_id", p.id).order("es_principal", { ascending: false }).order("orden"),
     sb.from("product_variants").select("id, stock_disponible, sizes(codigo, orden)").eq("product_id", p.id),
+    p.modelo ? hermanosQ : Promise.resolve({ data: [] }),
   ]);
+  // El botón muestra lo que distingue a cada uno (color y versión), sin repetir marca y modelo.
+  const prefijos = [p.marca && p.modelo ? `${p.marca} ${p.modelo} ` : null, p.modelo ? `${p.modelo} ` : null].filter(Boolean) as string[];
+  const colores = ((hermanosR.data ?? []) as { slug: string; nombre: string; colorway: string }[]).map((h) => {
+    const pref = prefijos.find((x) => h.nombre.toLowerCase().startsWith(x.toLowerCase()));
+    return { slug: h.slug, etiqueta: pref ? h.nombre.slice(pref.length).trim() || h.colorway : h.colorway };
+  }).sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, "es"));
   const variantes = ((vars.data ?? []) as unknown as { id: string; stock_disponible: number; sizes: { codigo: string; orden: number } }[])
     .sort((a, b) => a.sizes.orden - b.sizes.orden)
     .map((v) => ({ id: v.id, talle: v.sizes.codigo, disponible: v.stock_disponible }));
-  return { producto: p as ProductoCatalogo, imagenes: (imgs.data ?? []) as { storage_path: string; alt_text: string }[], variantes };
+  return {
+    producto: p as ProductoCatalogo, imagenes: (imgs.data ?? []) as { storage_path: string; alt_text: string }[], variantes,
+    colores: colores.length > 1 ? colores : [],
+  };
 }
 
 export async function configuracionPublica() {
