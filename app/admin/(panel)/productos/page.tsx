@@ -28,7 +28,12 @@ export default async function Productos({ searchParams }: { searchParams: Promis
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="titulo">Productos</h1>
-        {s.rol === "owner" && <Link href="/admin/productos/nuevo" className="boton">Nuevo producto</Link>}
+        {s.rol === "owner" && (
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/productos/importar" className="boton-chico">Importar fotos</Link>
+            <Link href="/admin/productos/nuevo" className="boton">Nuevo producto</Link>
+          </div>
+        )}
       </div>
       <Mensaje sp={sp} />
       <form className="flex flex-wrap gap-2">

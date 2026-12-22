@@ -479,3 +479,53 @@ export async function agregarTalle(form: FormData) {
   if (error) conMensaje(ruta, "error", mensajeError(error));
   conMensaje(ruta, "ok", "Talle agregado.");
 }
+
+// ---------------------------------------------------------------- importación masiva de fotos
+export type ResultadoImportacion = { ok: true; id: string; nombre: string } | { ok: false; error: string };
+
+/**
+ * Crea un producto oculto (borrador) por cada foto, con la foto como principal.
+ * Lo llama el importador del panel de a una foto por vez, así no hay límite de tamaño por envío.
+ * El producto nace "pendiente" de origen y sin precio: el owner completa precio, talles y comprobante después.
+ */
+export async function importarFoto(form: FormData): Promise<ResultadoImportacion> {
+  const s = await sesionPanel();
+  if (!s || s.rol !== "owner") return { ok: false, error: "Solo el dueño puede importar fotos." };
+  const categoria = texto(form, "category_id");
+  const marca = texto(form, "brand_id");
+  const base = texto(form, "base").slice(0, 80) || "Zapatilla";
+  const numero = Number(texto(form, "numero")) || 1;
+  const archivo = form.get("foto");
+  if (!uuid.safeParse(categoria).success) return { ok: false, error: "Elegí una sección." };
+  if (marca && !uuid.safeParse(marca).success) return { ok: false, error: "Marca inválida." };
+  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, error: "Falta la foto." };
+  if (archivo.size > MAX_FOTO_BYTES) return { ok: false, error: `${archivo.name}: pesa más de 5 MB.` };
+  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  const tipo = detectarTipo(bytes);
+  if (!tipo || !(MIME_FOTOS as readonly string[]).includes(tipo)) return { ok: false, error: `${archivo.name}: solo JPG, PNG, WEBP o AVIF.` };
+
+  const sb = await clienteSesion();
+  const nombre = `${base} ${numero}`.slice(0, 120);
+  const slug = `${crearSlug(nombre)}-${randomUUID().slice(0, 6)}`;
+  const { data: prod, error: e0 } = await sb.from("products")
+    .insert({ nombre, slug, category_id: categoria, brand_id: marca || null, descripcion: "" })
+    .select("id").single();
+  if (e0) return { ok: false, error: mensajeError(e0) };
+  const path = `${prod.id}/${randomUUID()}.${EXTENSION[tipo]}`;
+  const { error: e1 } = await sb.storage.from("fotos-productos").upload(path, bytes, { contentType: tipo, upsert: false });
+  if (e1) {
+    await sb.from("products").delete().eq("id", prod.id);
+    return { ok: false, error: "No se pudo subir la foto: " + mensajeError(e1) };
+  }
+  const { error: e2 } = await sb.from("product_images").insert({ product_id: prod.id, storage_path: path, alt_text: nombre.slice(0, 200), orden: 0, es_principal: true });
+  if (e2) {
+    await sb.storage.from("fotos-productos").remove([path]);
+    await sb.from("products").delete().eq("id", prod.id);
+    return { ok: false, error: mensajeError(e2) };
+  }
+  return { ok: true, id: prod.id, nombre };
+}
+
+export async function terminarImportacion() {
+  revalidatePath("/admin/productos");
+}

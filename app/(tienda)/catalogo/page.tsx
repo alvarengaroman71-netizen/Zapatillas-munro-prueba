@@ -32,7 +32,7 @@ export default async function Catalogo({ searchParams }: { searchParams: Busqued
             <input id="q" name="q" defaultValue={filtros.q} className="campo" placeholder="Modelo, marca o color" />
           </div>
           <div>
-            <label className="etiqueta" htmlFor="categoria">Estilo</label>
+            <label className="etiqueta" htmlFor="categoria">Sección</label>
             <select id="categoria" name="categoria" defaultValue={filtros.categoria ?? ""} className="campo">
               <option value="">Todos</option>
               {listas.categorias.map((c) => <option key={c.slug} value={c.slug}>{c.nombre}</option>)}

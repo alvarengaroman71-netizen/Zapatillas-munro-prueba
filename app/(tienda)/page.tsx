@@ -19,7 +19,7 @@ export default async function Inicio() {
 
       {categorias.length > 0 && (
         <section aria-labelledby="titulo-categorias">
-          <h2 id="titulo-categorias" className="subtitulo mb-4">Estilos</h2>
+          <h2 id="titulo-categorias" className="subtitulo mb-4">Secciones</h2>
           <div className="flex flex-wrap gap-2">
             {categorias.map((c) => (
               <Link key={c.slug} href={`/catalogo?categoria=${c.slug}`} className="border-2 border-tinta px-4 py-2 text-sm font-bold uppercase hover:bg-tinta hover:text-papel">{c.nombre}</Link>
