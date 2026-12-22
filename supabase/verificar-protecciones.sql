@@ -8,7 +8,8 @@ triggers(tabla, nombre) as (values
   ('product_documents', 'product_documents_validar'), ('product_documents', 'product_documents_auditar'),
   ('audit_log', 'audit_log_inmutable'), ('audit_log', 'audit_log_sin_truncate'),
   ('stock_movements', 'stock_movements_inmutable'), ('payment_events', 'payment_events_inmutable'),
-  ('mp_conciliaciones', 'mp_conciliaciones_inmutable')),
+  ('mp_conciliaciones', 'mp_conciliaciones_inmutable'),
+  ('documento_productos', 'documento_productos_bloquear_borrado'), ('documento_productos', 'documento_productos_inmutable')),
 funciones_def as (
   select p.oid, n.nspname, p.proname, p.proconfig
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -37,7 +38,7 @@ where r.rolname in ('anon', 'authenticated', 'service_role')
 union all
 select 'el rol ' || r.rolname || ' puede modificar ' || t.tabla
 from pg_roles r
-cross join (values ('public.audit_log'), ('public.stock_movements'), ('public.payment_events')) t(tabla)
+cross join (values ('public.audit_log'), ('public.stock_movements'), ('public.payment_events'), ('public.documento_productos')) t(tabla)
 where r.rolname in ('anon', 'authenticated', 'service_role')
   and (has_table_privilege(r.oid, t.tabla, 'UPDATE') or has_table_privilege(r.oid, t.tabla, 'DELETE'))
 union all

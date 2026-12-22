@@ -58,6 +58,16 @@ export default async function FichaProducto({ params, searchParams }: {
   const volver = `/admin/productos/${id}`;
   type Doc = { id: string; tipo: string; nombre_original: string; subido_en: string; estado_revision: string; revisado_en: string | null; nota_revision: string | null; tamano_bytes: number; reemplaza_a: string | null };
   const documentos = (docs.data ?? []) as Doc[];
+  type Compartido = { documento_id: string; product_documents: { id: string; product_id: string; tipo: string; nombre_original: string; estado_revision: string; products: { nombre: string } | null } | null };
+  const [compartidosConEste, usosPropios] = owner
+    ? await Promise.all([
+        sb.from("documento_productos").select("documento_id, product_documents(id, product_id, tipo, nombre_original, estado_revision, products(nombre))").eq("product_id", id),
+        documentos.length ? sb.from("documento_productos").select("documento_id").in("documento_id", documentos.map((d) => d.id)) : Promise.resolve({ data: [] }),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const papelesCompartidos = ((compartidosConEste.data ?? []) as unknown as Compartido[]).flatMap((c) => (c.product_documents ? [c.product_documents] : []));
+  const usos = new Map<string, number>();
+  for (const u of (usosPropios.data ?? []) as { documento_id: string }[]) usos.set(u.documento_id, (usos.get(u.documento_id) ?? 0) + 1);
 
   return (
     <>
@@ -228,12 +238,22 @@ export default async function FichaProducto({ params, searchParams }: {
               <li><b>Genérico legítimo</b>: sin marca ni diseño de terceros y aprobaste una declaración de origen o comprobante de compra. Sacar un logo no convierte una réplica en genérico.</li>
             </ul>
           </div>
-          {documentos.length === 0 ? <p className="text-sm">No hay documentos.</p> : (
+          {papelesCompartidos.length > 0 && (
+            <div className="rounded-md border border-linea p-3 text-sm">
+              <p className="font-semibold">Papeles por tanda que cubren esta zapatilla</p>
+              <ul className="mt-1 space-y-1">
+                {papelesCompartidos.map((d) => (
+                  <li key={d.id}>{TIPOS_DOCUMENTO_TEXTO[d.tipo] ?? d.tipo}: {d.nombre_original} · {d.estado_revision === "aprobado" ? "Aprobado" : d.estado_revision === "rechazado" ? "Rechazado" : "Sin revisar"} · <Link href={`/admin/productos/${d.product_id}#origen`} className="underline">verlo en {d.products?.nombre ?? "la zapatilla principal"}</Link></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {documentos.length === 0 ? <p className="text-sm">{papelesCompartidos.length ? "No tiene papeles propios." : "No hay documentos."}</p> : (
             <ul className="divide-y divide-linea border border-linea">
               {documentos.map((d) => (
                 <li key={d.id} className="space-y-2 p-3 text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
-                    <span><b>{TIPOS_DOCUMENTO_TEXTO[d.tipo]}</b> · {d.nombre_original} · {Math.ceil(d.tamano_bytes / 1024)} KB · subido {fecha(d.subido_en)}</span>
+                    <span><b>{TIPOS_DOCUMENTO_TEXTO[d.tipo]}</b> · {d.nombre_original} · {Math.ceil(d.tamano_bytes / 1024)} KB · subido {fecha(d.subido_en)}{usos.get(d.id) ? ` · también cubre ${usos.get(d.id)} zapatillas más` : ""}</span>
                     <a href={`/api/admin/documentos/${d.id}`} target="_blank" rel="noopener" className="underline">Abrir</a>
                   </div>
                   <p>Estado: <b>{d.estado_revision}</b>{d.revisado_en ? ` el ${fecha(d.revisado_en)}` : ""}{d.nota_revision ? ` · “${d.nota_revision}”` : ""}{d.reemplaza_a ? " · reemplaza a otro documento" : ""}</p>

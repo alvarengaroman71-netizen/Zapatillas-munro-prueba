@@ -596,3 +596,74 @@ export async function accionMasiva(form: FormData) {
 
   conMensaje(ruta, "error", "Acción desconocida.");
 }
+
+// ---------------------------------------------------------------- papel de origen por tanda
+/** Sube un papel una sola vez y lo comparte con todas las zapatillas marcadas. Queda pendiente de revisión. */
+export async function papelParaMarcadas(form: FormData) {
+  const s = await exigirSesion();
+  const ruta = vuelta(form, "/admin/productos");
+  if (s.rol !== "owner") conMensaje(ruta, "error", "Solo el dueño maneja la documentación de origen.");
+  const ids = [...new Set(form.getAll("ids").map(String).filter((t) => uuid.safeParse(t).success))];
+  if (!ids.length) conMensaje(ruta, "error", "Marcá al menos una zapatilla.");
+  if (ids.length > MAX_MASIVO) conMensaje(ruta, "error", `Podés marcar hasta ${MAX_MASIVO} a la vez.`);
+  const sesion = await clienteSesion();
+  const existente = texto(form, "papel");
+
+  if (existente) {
+    if (!uuid.safeParse(existente).success) conMensaje(ruta, "error", "Elegí un papel de la lista.");
+    const { data: n, error } = await sesion.rpc("compartir_documento_origen", { p_documento: existente, p_productos: ids });
+    if (error) conMensaje(ruta, "error", mensajeError(error));
+    conMensaje(ruta, "ok", `Papel agregado a ${n ?? 0} zapatillas. Si ya está aprobado, ahora podés verificarles el origen.`);
+  }
+
+  const tipoDoc = texto(form, "tipo");
+  if (!(TIPOS_DOCUMENTO as readonly string[]).includes(tipoDoc)) conMensaje(ruta, "error", "Elegí el tipo de papel.");
+  const archivo = form.get("archivo");
+  if (!(archivo instanceof File) || archivo.size === 0) conMensaje(ruta, "error", "Elegí el archivo del papel, o uno ya cargado de la lista.");
+  if (archivo.size > MAX_DOCUMENTO_BYTES) conMensaje(ruta, "error", "El archivo pesa más de 10 MB.");
+  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  const mime = detectarTipo(bytes);
+  if (!mime || !(MIME_DOCUMENTOS as readonly string[]).includes(mime)) conMensaje(ruta, "error", "Solo PDF, JPG, PNG o WEBP.");
+  const { data: esOwner } = await sesion.rpc("es_owner_activo");
+  if (esOwner !== true) conMensaje(ruta, "error", "Solo el dueño maneja la documentación de origen.");
+  const [principal, ...resto] = ids;
+  const path = `${principal}/${randomUUID()}.${EXTENSION[mime]}`;
+  const servicio = clienteServicio();
+  const { error: e1 } = await servicio.storage.from("documentos-origen").upload(path, bytes, { contentType: mime, upsert: false });
+  if (e1) conMensaje(ruta, "error", "No se pudo guardar el archivo.");
+  const { data: doc, error: e2 } = await sesion.from("product_documents").insert({
+    product_id: principal, tipo: tipoDoc, nombre_original: archivo.name.slice(0, 255), mime_type: mime, tamano_bytes: archivo.size,
+    hash_sha256: createHash("sha256").update(bytes).digest("hex"), storage_path_privado: path,
+  }).select("id").single();
+  if (e2 || !doc) {
+    await servicio.storage.from("documentos-origen").remove([path]);
+    conMensaje(ruta, "error", e2 ? mensajeError(e2) : "No se pudo guardar el papel.");
+  }
+  if (resto.length) {
+    const { error: e3 } = await sesion.rpc("compartir_documento_origen", { p_documento: doc.id, p_productos: resto });
+    if (e3) conMensaje(`/admin/productos/${principal}#origen`, "error", `El papel quedó guardado en esta zapatilla, pero no se pudo compartir: ${mensajeError(e3)}`);
+  }
+  conMensaje(`/admin/productos/${principal}#origen`, "ok", `Papel guardado para ${ids.length} zapatillas. Revisalo acá y aprobalo una sola vez; después verificá el origen de las marcadas desde la lista.`);
+}
+
+/** Verifica el origen de todas las marcadas. La base exige un papel aprobado propio o compartido. */
+export async function verificarMarcadas(form: FormData) {
+  const s = await exigirSesion();
+  const ruta = vuelta(form, "/admin/productos");
+  if (s.rol !== "owner") conMensaje(ruta, "error", "Solo el dueño verifica el origen.");
+  const ids = [...new Set(form.getAll("ids").map(String).filter((t) => uuid.safeParse(t).success))];
+  if (!ids.length) conMensaje(ruta, "error", "Marcá al menos una zapatilla.");
+  if (ids.length > MAX_MASIVO) conMensaje(ruta, "error", `Podés marcar hasta ${MAX_MASIVO} a la vez.`);
+  const situacion = texto(form, "situacion");
+  if (!["marca_verificada", "generico_legitimo"].includes(situacion)) conMensaje(ruta, "error", "Elegí cómo verificarlas.");
+  const sb = await clienteSesion();
+  let hechos = 0;
+  let primerError = "";
+  for (const id of ids) {
+    const { error } = await sb.rpc("cambiar_situacion_origen", { p_producto: id, p_nueva: situacion, p_nota: "Verificada por tanda con papel aprobado" });
+    if (error) primerError ||= mensajeError(error); else hechos++;
+  }
+  revalidatePath("/");
+  if (!hechos) conMensaje(ruta, "error", primerError || "No se pudo verificar el origen.");
+  conMensaje(ruta, "ok", `Origen verificado en ${hechos} de ${ids.length}.${primerError ? ` Las otras: ${primerError}` : ""} Ya las podés publicar.`);
+}

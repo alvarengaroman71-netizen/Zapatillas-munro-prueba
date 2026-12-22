@@ -6,7 +6,9 @@ import { formatearPrecio } from "@/lib/dinero";
 import { SITUACIONES_ORIGEN } from "@/lib/estados";
 import { Mensaje } from "@/components/admin/Mensaje";
 import { MarcarTodas, ContadorMarcadas } from "@/components/admin/EdicionMasiva";
-import { accionMasiva } from "@/app/admin/acciones";
+import { accionMasiva, papelParaMarcadas, verificarMarcadas } from "@/app/admin/acciones";
+import { TIPOS_DOCUMENTO_TEXTO } from "@/lib/estados";
+import { TIPOS_DOCUMENTO } from "@/lib/validaciones";
 
 type Fila = {
   id: string; nombre: string; slug: string; activo: boolean; archivado: boolean; situacion_origen: string;
@@ -23,10 +25,15 @@ export default async function Productos({ searchParams }: { searchParams: Promis
   const s = (await sesionPanel())!;
   const sb = await clienteSesion();
   const pagina = Math.max(1, Math.min(1000, Number.parseInt(sp.pagina ?? "1", 10) || 1));
-  const [{ data: secciones }, { data: talles }] = await Promise.all([
+  const owner = s.rol === "owner";
+  const [{ data: secciones }, { data: talles }, { data: papeles }] = await Promise.all([
     sb.from("categories").select("id, nombre").order("orden"),
     sb.from("sizes").select("id, codigo, sistema").order("orden"),
+    owner
+      ? sb.from("product_documents").select("id, nombre_original, tipo, estado_revision, products(nombre)").neq("estado_revision", "rechazado").order("subido_en", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [] as never[] }),
   ]);
+  type Papel = { id: string; nombre_original: string; tipo: string; estado_revision: string; products: { nombre: string } | null };
   let q = sb.from("products")
     .select("id, nombre, slug, activo, archivado, situacion_origen, categories(nombre), brands(nombre), product_prices(precio_venta_centavos, vigente_desde), product_variants(stock_disponible, stock_reservado), product_images(storage_path, es_principal)", { count: "exact" })
     .order("actualizado_en", { ascending: false }).order("nombre")
@@ -100,6 +107,37 @@ export default async function Productos({ searchParams }: { searchParams: Promis
               <button name="accion" value="ocultar" className="boton-chico">Ocultar</button>
             </div>
           </div>
+          {owner && (
+            <details className="border-t border-linea pt-3">
+              <summary className="cursor-pointer text-sm font-semibold">Papel de origen por tanda</summary>
+              <div className="mt-3 space-y-4 text-sm">
+                <p className="text-gris">1. Subí un papel (o elegí uno ya cargado) para las marcadas. 2. Aprobalo una vez en la ficha que se abre. 3. Volvé, marcá las mismas y verificá el origen. 4. Publicalas.</p>
+                <div className="flex flex-wrap items-end gap-2">
+                  <label>Tipo de papel<select name="tipo" className="campo mt-1 w-56" defaultValue="">
+                    <option value="">Elegí</option>
+                    {TIPOS_DOCUMENTO.map((t) => <option key={t} value={t}>{TIPOS_DOCUMENTO_TEXTO[t] ?? t}</option>)}
+                  </select></label>
+                  <label>Archivo<input type="file" name="archivo" accept="application/pdf,image/jpeg,image/png,image/webp" className="campo mt-1 w-64" /></label>
+                  <span className="pb-2 text-gris">o</span>
+                  <label>Papel ya cargado<select name="papel" className="campo mt-1 w-64" defaultValue="">
+                    <option value="">Ninguno</option>
+                    {((papeles ?? []) as unknown as Papel[]).map((d) => (
+                      <option key={d.id} value={d.id}>{d.estado_revision === "aprobado" ? "Aprobado" : "Sin revisar"} · {d.nombre_original}{d.products ? ` (${d.products.nombre})` : ""}</option>
+                    ))}
+                  </select></label>
+                  <button formAction={papelParaMarcadas} className="boton-chico">Usar para las marcadas</button>
+                </div>
+                <div className="flex flex-wrap items-end gap-2">
+                  <label>Verificar origen como<select name="situacion" className="campo mt-1 w-56" defaultValue="">
+                    <option value="">Elegí</option>
+                    <option value="marca_verificada">Marca verificada</option>
+                    <option value="generico_legitimo">Genérico legítimo</option>
+                  </select></label>
+                  <button formAction={verificarMarcadas} className="boton-chico">Verificar las marcadas</button>
+                </div>
+              </div>
+            </details>
+          )}
         </fieldset>
         <div className="overflow-x-auto border border-linea bg-papel">
           <table className="w-full text-left text-sm">

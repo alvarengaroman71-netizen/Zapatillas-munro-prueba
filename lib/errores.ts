@@ -15,6 +15,8 @@ const mensajes: Record<string, string> = {
   documento_solo_por_funcion: "Los documentos se revisan con los botones Aprobar o Rechazar.",
   documento_inmutable: "Los datos de un documento no se pueden editar.",
   documento_inexistente: "No encontramos ese documento.",
+  documento_rechazado: "Ese papel fue rechazado: no se puede usar para otras zapatillas.",
+  cantidad_invalida: "Marcá entre 1 y 500 zapatillas.",
   registro_inmutable: "Los registros de historial no se pueden modificar.",
   nota_obligatoria: "Escribí una nota explicando el motivo.",
   producto_inexistente: "No encontramos ese producto.",
