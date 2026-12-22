@@ -27,28 +27,23 @@ export default async function Inicio() {
         <p className="mt-5 max-w-md text-lg leading-snug">
           {nombresMarca.length > 0 ? `${nombresMarca.join(", ")} y muchas más. ` : ""}Elegí la sección, mirá los talles y pedí por WhatsApp o pagá con Mercado Pago.
         </p>
-        <form action="/catalogo" role="search" className="mt-6 flex max-w-xl gap-2">
-          <label htmlFor="buscar-portada" className="sr-only">Buscar zapatillas</label>
-          <input id="buscar-portada" name="q" type="search" enterKeyHint="search" placeholder="Ej.: Campus negra, Air Force 38" className="campo min-w-0 flex-1 border-tinta py-3" />
-          <button className="boton shrink-0">Buscar</button>
-        </form>
       </section>
 
       {deMarca.length > 0 && (
         <section aria-labelledby="titulo-marcas">
           <h2 id="titulo-marcas" className="subtitulo mb-4">Elegí tu marca</h2>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+          <ul className="grid grid-cols-6 gap-2 sm:gap-3">
             {grandes.map((c) => (
-              <li key={c.slug} className="col-span-2 sm:col-span-2 lg:col-span-3">
-                <Link href={`/catalogo?categoria=${c.slug}`} className="flex h-28 items-end rounded-md bg-tinta p-4 text-papel transition-colors hover:bg-black sm:h-40 sm:p-6">
-                  <span className="font-cartel text-5xl font-black leading-none sm:text-7xl">{c.nombre}</span>
+              <li key={c.slug} className="col-span-3">
+                <Link href={`/catalogo?categoria=${c.slug}`} className="flex h-24 items-end rounded-md bg-tinta p-3 text-papel transition-colors hover:bg-black sm:h-40 sm:p-6">
+                  <span className="font-cartel text-4xl font-black leading-none sm:text-7xl">{c.nombre}</span>
                 </Link>
               </li>
             ))}
             {chicas.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/catalogo?categoria=${c.slug}`} className="flex h-20 items-end rounded-md bg-papel p-3 ring-1 ring-linea transition-shadow hover:ring-2 hover:ring-tinta sm:h-24">
-                  <span className="font-cartel text-3xl font-extrabold leading-none">{c.nombre}</span>
+              <li key={c.slug} className="col-span-2 lg:col-span-1">
+                <Link href={`/catalogo?categoria=${c.slug}`} className="flex h-16 items-end rounded-md bg-papel p-3 ring-1 ring-linea transition-shadow hover:ring-2 hover:ring-tinta sm:h-24">
+                  <span className="font-cartel text-2xl font-extrabold leading-none sm:text-3xl">{c.nombre}</span>
                 </Link>
               </li>
             ))}
