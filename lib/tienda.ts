@@ -53,13 +53,16 @@ export async function buscarPagina(f: Filtros = {}, pagina = 1, porPagina = 48):
 export async function listasFiltros() {
   if (!tiendaConfigurada()) return { categorias: [], marcas: [], talles: [] };
   const sb = clientePublico();
-  const [c, m, t] = await Promise.all([
+  const [c, m, t, v] = await Promise.all([
     sb.from("categories").select("nombre, slug").order("orden"),
     sb.from("brands").select("nombre, slug").order("nombre"),
     sb.from("sizes").select("codigo, sistema, orden").order("orden"),
+    sb.from("vista_secciones").select("slug"),
   ]);
+  // Solo las secciones con zapatillas a la vista. Si no se pudo leer, se muestran todas.
+  const conZapatillas = v.error ? null : new Set((v.data ?? []).map((x) => x.slug as string));
   return {
-    categorias: (c.data ?? []) as { nombre: string; slug: string }[],
+    categorias: ((c.data ?? []) as { nombre: string; slug: string }[]).filter((x) => !conZapatillas || conZapatillas.has(x.slug)),
     marcas: (m.data ?? []) as { nombre: string; slug: string }[],
     talles: (t.data ?? []) as { codigo: string; sistema: string }[],
   };
