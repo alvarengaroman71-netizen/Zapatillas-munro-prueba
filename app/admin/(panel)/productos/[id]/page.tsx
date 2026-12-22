@@ -27,6 +27,8 @@ export default async function FichaProducto({ params, searchParams }: {
   const sb = await clienteSesion();
   const { data: p } = await sb.from("products").select("*").eq("id", id).maybeSingle();
   if (!p) notFound();
+  const { data: conf } = await sb.from("configuracion").select("exigir_origen_verificado").eq("id", 1).single();
+  const exigeOrigen = conf?.exigir_origen_verificado !== false;
 
   const [cats, marcas, talles, variantes, fotos, precios, costos, docs, movimientos, auditoria] = await Promise.all([
     sb.from("categories").select("id, nombre").order("orden"),
@@ -48,9 +50,10 @@ export default async function FichaProducto({ params, searchParams }: {
   const precio = precios.data?.[0]?.precio_venta_centavos as number | undefined;
   const costo = (costos.data?.[0] as { costo_centavos: number } | undefined)?.costo_centavos;
   const stockTotal = vars.filter((v) => v.activo).reduce((a, v) => a + v.stock_disponible, 0);
-  const publicable = p.situacion_origen === "marca_verificada" || p.situacion_origen === "generico_legitimo";
+  const verificado = p.situacion_origen === "marca_verificada" || p.situacion_origen === "generico_legitimo";
+  const publicable = verificado || (!exigeOrigen && p.situacion_origen === "pendiente");
   const lista = [
-    { ok: publicable, texto: "Origen verificado", ancla: "#origen" },
+    { ok: publicable, texto: verificado ? "Origen verificado" : !exigeOrigen && publicable ? "Regla de origen apagada" : "Origen sin verificar", ancla: "#origen" },
     { ok: Boolean(precio), texto: precio ? "Tiene precio" : "Sin precio: dirá Consultar precio", ancla: "#precio" },
     { ok: (fotos.data ?? []).length > 0, texto: "Tiene fotos", ancla: "#fotos" },
     { ok: stockTotal > 0, texto: "Tiene stock", ancla: "#stock" },
@@ -81,7 +84,7 @@ export default async function FichaProducto({ params, searchParams }: {
       </div>
       <Mensaje sp={sp} />
 
-      <Seccion titulo="Publicación" ayuda="Para publicarlo hace falta el origen verificado. Sin precio se muestra con el botón Consultar precio por WhatsApp, y sin stock aparece como Sin stock.">
+      <Seccion titulo="Publicación" ayuda="Para publicarlo hace falta el origen verificado, salvo que apagues esa regla en Configuración. Sin precio se muestra con el botón Consultar precio por WhatsApp, y sin stock aparece como Sin stock.">
         <ul className="grid gap-2 sm:grid-cols-4">
           {lista.map((l) => (
             <li key={l.texto}><a href={l.ancla} className={`block border-l-4 px-3 py-2 text-sm ${l.ok ? "border-ok bg-green-50" : "border-alerta bg-red-50"}`}>{l.ok ? "✓" : "✗"} {l.texto}</a></li>
@@ -98,7 +101,7 @@ export default async function FichaProducto({ params, searchParams }: {
             <form action={eliminarProducto}><input type="hidden" name="id" value={id} /><button className="boton-claro border-alerta text-alerta" data-confirmar="¿Eliminar definitivamente? Solo se puede si nunca tuvo pedidos ni stock.">Eliminar</button></form>
           </div>
         )}
-        {!publicable && <p className="text-sm text-gris">Mientras el origen no esté verificado, la base de datos no permite publicarlo.</p>}
+        {!publicable && <p className="text-sm text-gris">{p.situacion_origen === "rechazado" ? "Un producto con origen rechazado no se publica." : "Mientras el origen no esté verificado, la base de datos no permite publicarlo. La regla se puede apagar en Configuración."}</p>}
       </Seccion>
 
       <Seccion titulo="Datos">

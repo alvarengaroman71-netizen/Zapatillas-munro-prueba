@@ -85,18 +85,18 @@ describe("7.6 · bloqueo técnico de publicación", () => {
   it("4. activar un producto pendiente o rechazado falla, también con la clave de servicio y por SQL directo", async () => {
     const p = await crearProducto(owner);
     expect(await falla(q("authenticated", owner, "update public.products set activo = true where id = $1", [p])))
-      .toMatch(/producto_publicable/);
+      .toMatch(/origen_no_verificado/);
     // La clave de servicio no tiene UPDATE directo sobre tablas.
     expect(await falla(q("service_role", null, "update public.products set activo = true where id = $1", [p])))
       .toMatch(/permission denied/);
     // SQL directo con el administrador de la base: la restricción CHECK se aplica igual.
-    expect(await falla(admin("update public.products set activo = true where id = $1", [p]))).toMatch(/producto_publicable/);
+    expect(await falla(admin("update public.products set activo = true where id = $1", [p]))).toMatch(/origen_no_verificado/);
     expect(await falla(admin(
       "insert into public.products (category_id, nombre, slug, activo) select id, 'X', 'x-directo', true from public.categories limit 1",
-    ))).toMatch(/producto_publicable/);
+    ))).toMatch(/origen_no_verificado/);
     const rech = await crearProducto(owner);
     await q("authenticated", owner, "select public.cambiar_situacion_origen($1, 'rechazado', 'Réplica detectada')", [rech]);
-    expect(await falla(admin("update public.products set activo = true where id = $1", [rech]))).toMatch(/producto_publicable/);
+    expect(await falla(admin("update public.products set activo = true where id = $1", [rech]))).toMatch(/origen_no_verificado/);
   });
 
   it("5. la clave de servicio y el SQL directo no pueden cambiar la situación de origen", async () => {

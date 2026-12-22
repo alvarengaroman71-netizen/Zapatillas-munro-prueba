@@ -40,6 +40,12 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           </label>
           {!integraciones.mercadoPago() && c.compra_web_habilitada && <input type="hidden" name="compra_web_habilitada" value="on" />}
         </Seccion>
+        <Seccion titulo="Publicación" ayuda="Con la regla prendida, cada zapatilla necesita un papel de origen aprobado antes de publicarse. Con la regla apagada se publican directo desde el panel.">
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="exigir_origen_verificado" defaultChecked={c.exigir_origen_verificado} className="mt-1 h-4 w-4" />
+            <span><b>Pedir papel de origen para publicar.</b> Si la apagás, las zapatillas que ya publicaste sin papel se ocultan solas cuando la vuelvas a prender.</span>
+          </label>
+        </Seccion>
         <Seccion titulo="Textos legales" ayuda="Los escribe el cliente o su abogado. Se muestran en el pie de la tienda.">
           {(["texto_privacidad", "texto_terminos", "texto_garantia"] as const).map((k) => (
             <div key={k}><label className="etiqueta" htmlFor={k}>{k === "texto_privacidad" ? "Política de privacidad" : k === "texto_terminos" ? "Términos y condiciones" : "Garantía y devoluciones"}</label>

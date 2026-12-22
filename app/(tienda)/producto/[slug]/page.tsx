@@ -34,7 +34,7 @@ export default async function Producto({ params }: { params: Params }) {
   }
   const leyenda = p.situacion_origen === "marca_verificada"
     ? `Producto ${p.marca} con documentación de origen revisada.`
-    : "Producto genérico sin marca, con origen acreditado.";
+    : p.situacion_origen === "generico_legitimo" ? "Producto genérico sin marca, con origen acreditado." : null;
 
   return (
     <article className="grid gap-8 md:grid-cols-2">
@@ -77,7 +77,7 @@ export default async function Producto({ params }: { params: Params }) {
           </div>
         )}
         {p.descripcion && <div className="whitespace-pre-line border-t border-linea pt-4 text-sm leading-relaxed">{p.descripcion}</div>}
-        <p className="text-xs text-gris">{leyenda}</p>
+        {leyenda && <p className="text-xs text-gris">{leyenda}</p>}
       </div>
     </article>
   );

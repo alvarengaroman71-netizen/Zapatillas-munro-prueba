@@ -7,7 +7,7 @@ export function PieDePagina() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-[1.5fr_1fr_1fr]">
         <div>
           <Logo className="h-8 w-auto text-cartel" />
-          <p className="mt-3 max-w-xs text-white/75">Zapatillas urbanas y lifestyle. Solo publicamos productos con origen verificado.</p>
+          <p className="mt-3 max-w-xs text-white/75">Zapatillas urbanas y lifestyle.</p>
         </div>
         <nav aria-label="Información legal" className="flex flex-col gap-2">
           <Link href="/legal/privacidad" className="hover:underline">Política de privacidad</Link>

@@ -2,9 +2,9 @@
 -- Devuelve una fila por cada protección que falta o está deshabilitada. Sin filas = todo en orden.
 -- Se ejecuta en cada despliegue (ver docs/DESPLIEGUE.md) y en las pruebas automáticas.
 with
-restricciones(nombre) as (values ('producto_publicable'), ('producto_coherencia_marca'), ('variante_stock_no_negativo')),
+restricciones(nombre) as (values ('producto_coherencia_marca'), ('variante_stock_no_negativo')),
 triggers(tabla, nombre) as (values
-  ('products', 'products_validar_situacion'), ('products', 'products_auditar'), ('products', 'products_validar_borrado'),
+  ('products', 'products_validar_situacion'), ('products', 'products_auditar'), ('products', 'products_validar_borrado'), ('products', 'products_validar_publicable'),
   ('product_documents', 'product_documents_validar'), ('product_documents', 'product_documents_auditar'),
   ('audit_log', 'audit_log_inmutable'), ('audit_log', 'audit_log_sin_truncate'),
   ('stock_movements', 'stock_movements_inmutable'), ('payment_events', 'payment_events_inmutable'),

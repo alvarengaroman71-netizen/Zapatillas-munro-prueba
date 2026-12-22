@@ -418,6 +418,7 @@ export async function guardarConfiguracion(form: FormData) {
     reserva_whatsapp_horas: num("reserva_whatsapp_horas"),
     verificacion_pago_minutos: num("verificacion_pago_minutos"),
     compra_web_habilitada: form.get("compra_web_habilitada") === "on",
+    exigir_origen_verificado: form.get("exigir_origen_verificado") === "on",
     texto_envios: texto(form, "texto_envios"),
     texto_privacidad: texto(form, "texto_privacidad") || null,
     texto_terminos: texto(form, "texto_terminos") || null,
@@ -583,15 +584,18 @@ export async function accionMasiva(form: FormData) {
   }
 
   if (accion === "publicar" || accion === "ocultar") {
+    const { data: conf } = await sb.from("configuracion").select("exigir_origen_verificado").eq("id", 1).single();
+    const exige = conf?.exigir_origen_verificado !== false;
     let q = sb.from("products").update({ activo: accion === "publicar" }).in("id", ids).eq("archivado", false);
-    if (accion === "publicar") q = q.in("situacion_origen", ["marca_verificada", "generico_legitimo"]);
+    if (accion === "publicar") q = q.in("situacion_origen", exige ? ["marca_verificada", "generico_legitimo"] : ["marca_verificada", "generico_legitimo", "pendiente"]);
     const { data, error } = await q.select("id");
     if (error) conMensaje(ruta, "error", mensajeError(error));
     revalidatePath("/");
     const n = data?.length ?? 0;
     if (accion === "ocultar") conMensaje(ruta, "ok", `${n} ocultas de la tienda.`);
-    if (!n) conMensaje(ruta, "error", "Ninguna se pudo publicar: hace falta tener el origen verificado.");
-    conMensaje(ruta, "ok", `${n} publicadas.${n < ids.length ? ` ${ids.length - n} quedaron ocultas porque falta verificar el origen.` : ""}`);
+    const motivo = exige ? "falta verificar el origen" : "están archivadas o con el origen rechazado";
+    if (!n) conMensaje(ruta, "error", `Ninguna se pudo publicar: ${motivo}.`);
+    conMensaje(ruta, "ok", `${n} publicadas.${n < ids.length ? ` ${ids.length - n} quedaron ocultas porque ${motivo}.` : ""}`);
   }
 
   conMensaje(ruta, "error", "Acción desconocida.");
