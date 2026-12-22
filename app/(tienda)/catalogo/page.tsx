@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { buscarProductos, listasFiltros, tiendaConfigurada } from "@/lib/tienda";
+import { buscarPagina, listasFiltros, tiendaConfigurada } from "@/lib/tienda";
 import { TarjetaProducto } from "@/components/tienda/TarjetaProducto";
 import { pesosACentavos } from "@/lib/dinero";
 import { FormularioFiltros } from "@/components/tienda/FormularioFiltros";
@@ -22,7 +22,17 @@ export default async function Catalogo({ searchParams }: { searchParams: Busqued
     max: uno(sp.max) ? pesosACentavos(uno(sp.max)!) ?? undefined : undefined,
     orden: uno(sp.orden),
   };
-  const [productos, listas] = await Promise.all([buscarProductos(filtros), listasFiltros()]);
+  const POR_PAGINA = 48;
+  const pagina = Math.max(1, Math.min(500, Number.parseInt(uno(sp.pagina) ?? "1", 10) || 1));
+  const [{ productos, total }, listas] = await Promise.all([buscarPagina(filtros, pagina, POR_PAGINA), listasFiltros()]);
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const enlacePagina = (n: number) => {
+    const u = new URLSearchParams();
+    for (const k of ["q", "categoria", "marca", "talle", "min", "max", "orden"] as const) { const v = uno(sp[k]); if (v) u.set(k, v); }
+    if (n > 1) u.set("pagina", String(n));
+    const qs = u.toString();
+    return qs ? `/catalogo?${qs}` : "/catalogo";
+  };
 
   const seccion = listas.categorias.find((c) => c.slug === filtros.categoria);
   const marca = listas.marcas.find((m) => m.slug === filtros.marca);
@@ -70,10 +80,17 @@ export default async function Catalogo({ searchParams }: { searchParams: Busqued
             </div>
           ) : (
             <>
-              <p className="mb-3 text-sm text-gris">{productos.length} {productos.length === 1 ? "zapatilla" : "zapatillas"}</p>
+              <p className="mb-3 text-sm text-gris">{total} {total === 1 ? "zapatilla" : "zapatillas"}{paginas > 1 ? `, página ${pagina} de ${paginas}` : ""}</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {productos.map((p) => <TarjetaProducto key={p.id} p={p} />)}
               </div>
+              {paginas > 1 && (
+                <nav aria-label="Páginas" className="mt-6 flex items-center justify-between gap-3">
+                  {pagina > 1 ? <Link href={enlacePagina(pagina - 1)} className="boton-claro">Anterior</Link> : <span />}
+                  <span className="text-sm text-gris">Página {pagina} de {paginas}</span>
+                  {pagina < paginas ? <Link href={enlacePagina(pagina + 1)} className="boton">Ver más</Link> : <span />}
+                </nav>
+              )}
             </>
           )}
         </section>

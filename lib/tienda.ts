@@ -17,8 +17,14 @@ export function tiendaConfigurada() {
 
 /** Catálogo público: solo productos publicables (la vista respeta RLS de anon). */
 export async function buscarProductos(f: Filtros = {}, limite = 60): Promise<ProductoCatalogo[]> {
-  if (!tiendaConfigurada()) return [];
-  let consulta = clientePublico().from("vista_catalogo").select("*").limit(limite);
+  return (await buscarPagina(f, 1, limite)).productos;
+}
+
+/** Una página del catálogo público y el total de resultados. */
+export async function buscarPagina(f: Filtros = {}, pagina = 1, porPagina = 48): Promise<{ productos: ProductoCatalogo[]; total: number }> {
+  if (!tiendaConfigurada()) return { productos: [], total: 0 };
+  const desde = (Math.max(1, pagina) - 1) * porPagina;
+  let consulta = clientePublico().from("vista_catalogo").select("*", { count: "exact" }).range(desde, desde + porPagina - 1);
   if (f.q) {
     const t = f.q.replace(/[%,()]/g, " ").trim().slice(0, 60);
     if (t) consulta = consulta.or(`nombre.ilike.%${t}%,modelo.ilike.%${t}%,marca.ilike.%${t}%,colorway.ilike.%${t}%`);
@@ -34,12 +40,14 @@ export async function buscarProductos(f: Filtros = {}, limite = 60): Promise<Pro
     case "nuevos": consulta = consulta.order("creado_en", { ascending: false }); break;
     default: consulta = consulta.order("destacado", { ascending: false }).order("creado_en", { ascending: false });
   }
-  const { data, error } = await consulta;
+  // Desempate estable para que las páginas no repitan ni salteen zapatillas.
+  consulta = consulta.order("id", { ascending: true });
+  const { data, error, count } = await consulta;
   if (error) {
     console.error("catálogo:", error.message);
-    return [];
+    return { productos: [], total: 0 };
   }
-  return (data ?? []) as ProductoCatalogo[];
+  return { productos: (data ?? []) as ProductoCatalogo[], total: count ?? (data ?? []).length };
 }
 
 export async function listasFiltros() {
