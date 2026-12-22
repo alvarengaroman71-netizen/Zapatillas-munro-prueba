@@ -21,7 +21,7 @@ export default async function Inicio() {
   return (
     <div className="space-y-12 sm:space-y-16">
       <section className="-mx-4 -mt-6 bg-cartel px-4 pb-8 pt-7 sm:mx-0 sm:mt-0 sm:rounded-md sm:px-10 sm:pb-12 sm:pt-10" aria-labelledby="cartel">
-        <h1 id="cartel" className="font-cartel text-[19vw] font-black uppercase leading-[0.82] tracking-tight sm:text-[7.5rem] lg:text-[9.5rem]">
+        <h1 id="cartel" className="font-cartel text-[19vw] font-black uppercase leading-[0.86] tracking-tight sm:text-[7.5rem] lg:text-[9.5rem]">
           Zapatillas<br />Munro
         </h1>
         <p className="mt-5 max-w-md text-lg leading-snug">

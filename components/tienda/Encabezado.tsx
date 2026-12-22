@@ -10,7 +10,7 @@ export function Encabezado() {
           <Logo className="h-7 w-auto text-cartel" />
           <span className="hidden font-cartel text-2xl font-extrabold leading-none sm:inline">Zapatillas Munro</span>
         </Link>
-        <form action="/catalogo" role="search" className="col-span-3 row-start-2 md:col-span-1 md:row-start-1">
+        <form action="/catalogo" role="search" className="col-span-3 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1 md:mx-auto md:w-full md:max-w-lg">
           <label htmlFor="buscar" className="sr-only">Buscar zapatillas</label>
           <input
             id="buscar"
